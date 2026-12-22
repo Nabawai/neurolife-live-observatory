@@ -2,10 +2,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { redactString } from "./redact.mjs";
 
-async function tryJson(text) {
-  try { return JSON.parse(text); } catch { return null; }
-}
-
 function validateConnectUrl(raw) {
   const url = new URL(raw);
   const allowedHost = url.hostname === "neurolife.cloud" || url.hostname.endsWith(".neurolife.cloud");
