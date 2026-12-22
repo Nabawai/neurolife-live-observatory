@@ -6,7 +6,8 @@
       "label": "Public Home",
       "kind": "public",
       "url": "https://neurolife.cloud/",
-      "critical": true
+      "critical": true,
+      "public_safe": true
     },
     {
       "id": "portal-discover",

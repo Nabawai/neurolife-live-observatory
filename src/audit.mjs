@@ -9,9 +9,6 @@ import { captureOptionalRoleSessions } from "./roles.mjs";
 
 const ROOT = process.cwd();
 const OUTPUT = path.join(ROOT, "observatory-output");
-const SCREEN = path.join(OUTPUT, "screenshots");
-const DOM = path.join(OUTPUT, "dom");
-const DIFF = path.join(OUTPUT, "diffs");
 const CONTROL = path.join(OUTPUT, "control");
 const BASELINES = path.join(ROOT, "baselines");
 
@@ -24,7 +21,7 @@ const connectUrl = (process.env.NL_CONNECT_URL || "").replace(/[?#].*$/, "");
 const visualThreshold = Number(process.env.NL_VISUAL_DIFF_THRESHOLD || "0.08");
 
 await fs.rm(OUTPUT, { recursive: true, force: true });
-for (const d of [OUTPUT, SCREEN, DOM, DIFF, CONTROL]) await fs.mkdir(d, { recursive: true });
+for (const d of [OUTPUT, CONTROL]) await fs.mkdir(d, { recursive: true });
 
 const control = await captureControlPlane({
   connectUrl,
@@ -41,7 +38,7 @@ function routeUrl(route) {
     if (!connectUrl) return null;
     return `${connectUrl}${route.suffix || ""}`;
   }
-  return route.url || null;
+  return null;
 }
 
 for (const route of routesCfg.routes || []) {
@@ -53,7 +50,7 @@ for (const route of routesCfg.routes || []) {
         viewport: vp.id,
         critical: !!route.critical,
         state: "SKIPPED",
-        reason: "MISSING_REQUIRED_SECRET"
+        reason: "MISSING_OR_UNSUPPORTED_TARGET"
       });
       continue;
     }
@@ -95,81 +92,29 @@ for (const route of routesCfg.routes || []) {
     let httpStatus = 0;
     let navError = "";
     let title = "";
-    let screenshotPath = "";
-    let domPath = "";
     let visual = { state: "NOT_RUN", ratio: null };
 
     try {
       const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 });
       httpStatus = response?.status() || 0;
       try { await page.waitForLoadState("networkidle", { timeout: 6000 }); } catch {}
-      title = redactString(await page.title());
+      title = ""; // Page titles may contain user or patient-identifying content.
 
-      await page.addStyleTag({
-        content: `
-          ${privacyCfg.redact_selectors.join(",")} {
-            color: transparent !important;
-            text-shadow: 0 0 10px rgba(0,0,0,.55) !important;
-            caret-color: transparent !important;
-          }
-        `
-      }).catch(() => {});
+      // Privacy hardening: do not persist screenshots, DOM text, or visual artifacts.
+      // A public route may redirect to an authenticated surface; metadata only is retained.
+      visual = { state: "DISABLED_PRIVACY_HARDENING", ratio: null };
 
-      const shotName = `${route.id}__${vp.id}.png`;
-      screenshotPath = path.join(SCREEN, shotName);
-      await page.screenshot({ path: screenshotPath, fullPage: true, animations: "disabled" });
-
-      const dom = await page.evaluate(() => {
-        const visible = (el) => {
-          const r = el.getBoundingClientRect();
-          const s = getComputedStyle(el);
-          return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
-        };
-        const clean = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 300);
-        const nodes = [...document.querySelectorAll(
-          "a,button,input,select,textarea,[role],[aria-label],[data-testid]"
-        )].slice(0, 2000);
-        return nodes.map((el, i) => {
-          const r = el.getBoundingClientRect();
-          let href = "";
-          try {
-            if (el.href) {
-              const u = new URL(el.href, location.href);
-              href = u.origin + u.pathname;
-            }
-          } catch {}
-          return {
-            i,
-            tag: el.tagName.toLowerCase(),
-            role: el.getAttribute("role") || "",
-            aria: clean(el.getAttribute("aria-label")),
-            text: el.matches("input,textarea") ? "[INPUT]" : clean(el.innerText || el.textContent),
-            href,
-            visible: visible(el),
-            disabled: !!el.disabled,
-            rect: {
-              x: Math.round(r.x), y: Math.round(r.y),
-              width: Math.round(r.width), height: Math.round(r.height)
-            }
-          };
-        });
-      });
-
-      domPath = path.join(DOM, `${route.id}__${vp.id}.json`);
-      await fs.writeFile(domPath, JSON.stringify(redactObject(dom), null, 2));
-
-      const baselinePath = path.join(BASELINES, shotName);
-      const diffPath = path.join(DIFF, shotName);
-      visual = await compareWithBaseline(screenshotPath, baselinePath, diffPath);
     } catch (e) {
       navError = redactString(e?.message || String(e)).slice(0, 1600);
     }
 
-    const viewportOverflow = await page.evaluate(() => ({
-      scroll_width: document.documentElement.scrollWidth,
-      client_width: document.documentElement.clientWidth,
-      horizontal_overflow_px: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)
-    })).catch(() => null);
+    const viewportOverflow = route.kind === "public" && route.public_safe === true
+      ? await page.evaluate(() => ({
+          scroll_width: document.documentElement.scrollWidth,
+          client_width: document.documentElement.clientWidth,
+          horizontal_overflow_px: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth)
+        })).catch(() => null)
+      : null;
 
     const functionalOk =
       !navError &&
@@ -199,7 +144,7 @@ for (const route of routesCfg.routes || []) {
       viewport: {
         width: vp.width,
         height: vp.height,
-        ...viewportOverflow
+        ...(viewportOverflow || {})
       },
       visual
     });
@@ -208,18 +153,16 @@ for (const route of routesCfg.routes || []) {
   }
 }
 
-const interactions = await runSafeInteractions({
-  browser,
-  connectUrl,
-  interactions: interactionCfg.interactions || [],
-  outputDir: path.join(OUTPUT, "interactions")
-});
-
-const roleSessions = await captureOptionalRoleSessions({
-  browser,
-  outputDir: path.join(OUTPUT, "roles"),
-  viewports: viewCfg.viewports || []
-});
+const interactions = {
+  available: false,
+  ok: true,
+  reason: "DISABLED_UNTIL_ROUTE_INTERACTION_REVIEW"
+};
+const roleSessions = {
+  available: false,
+  configured_roles: [],
+  reason: "DISABLED_UNTIL_AUTHENTICATED_CAPTURE_REVIEW"
+};
 
 await browser.close();
 
@@ -240,9 +183,9 @@ try {
 const report = {
   schema: "NL_GITHUB_LIVE_OBSERVATORY_REPORT_1",
   generated_at: new Date().toISOString(),
-  observer_version: "24.0.0",
+  observer_version: "24.1.0-security-hardening",
   source: "GITHUB_ACTIONS",
-  release,
+  release: redactString(release),
   overall: criticalFailures.length === 0 ? "PASS" : "FAIL",
   control_plane: control,
   interactions,
@@ -257,7 +200,7 @@ const report = {
   checks: results
 };
 
-await fs.writeFile(path.join(OUTPUT, "report.json"), JSON.stringify(report, null, 2));
+await fs.writeFile(path.join(OUTPUT, "report.json"), JSON.stringify(redactObject(report), null, 2));
 
 const md = [];
 md.push("# NeuroLife Live Observatory");
@@ -269,8 +212,8 @@ md.push(`- Checks: ${report.counts.checks}`);
 md.push(`- Failed: ${report.counts.failed}`);
 md.push(`- Critical failed: ${report.counts.critical_failed}`);
 md.push(`- Skipped: ${report.counts.skipped}`);
-md.push(`- Safe interactions: ${interactions.available ? (interactions.ok ? "PASS" : "FAIL") : "SKIPPED"}`);
-md.push(`- Configured role sessions: ${(roleSessions.configured_roles || []).join(", ") || "none"}`);
+md.push("- Safe interactions: DISABLED_PENDING_REVIEW");
+md.push("- Authenticated role capture: DISABLED_PENDING_REVIEW");
 md.push("");
 md.push("| Route | Viewport | HTTP | State | JS errors | Network failures | Visual | Overflow |");
 md.push("|---|---:|---:|---|---:|---:|---|---:|");
@@ -286,11 +229,7 @@ const safe = {
   release: release || null,
   overall: report.overall,
   counts: report.counts,
-  planes: {
-    MAIN: "OBSERVED",
-    BOT: "DISCOVERY_CONFIGURED",
-    NODE_CLOUD: "DISCOVERY_CONFIGURED"
-  },
+  planes: { MAIN: "OBSERVED", BOT: "NOT_CHECKED", NODE_CLOUD: "NOT_CHECKED" },
   routes: results.map(r => ({
     id: r.route_id,
     viewport: r.viewport,
@@ -305,5 +244,4 @@ await fs.writeFile(path.join(OUTPUT, "public-live-status.json"), JSON.stringify(
 if (process.env.GITHUB_STEP_SUMMARY) {
   await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
 }
-
 if (criticalFailures.length > 0) process.exitCode = 2;
