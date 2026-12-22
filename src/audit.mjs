@@ -302,6 +302,6 @@ const safe = {
 await fs.writeFile(path.join(OUTPUT, "public-live-status.json"), JSON.stringify(safe, null, 2));
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, md.join("\\n") + "\\n");
+  await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, md.join("\n") + "\n");
 }
 if (criticalFailures.length > 0) process.exitCode = 2;
