@@ -1,16 +1,31 @@
 {
-  "schema": "NL_OBSERVATORY_PRIVACY_1",
+  "schema": "NL_OBSERVATORY_PRIVACY_2",
   "redact_selectors": [
     "input",
     "textarea",
+    "select",
+    "[contenteditable='true']",
     "[data-private]",
     "[data-sensitive]",
+    "[data-patient]",
+    "[data-phi]",
+    "[autocomplete='name']",
+    "[autocomplete='email']",
+    "[autocomplete='tel']",
+    ".patient",
     ".patient-name",
     ".patient-phone",
     ".patient-email",
     ".patient-id",
+    ".patient-details",
+    ".medical-record",
     ".medical-record-number",
-    ".national-id"
+    ".national-id",
+    ".clinical-note",
+    ".diagnosis",
+    ".prescription",
+    ".appointment-details",
+    ".billing-details"
   ],
   "secret_key_patterns": [
     "secret",
@@ -22,9 +37,35 @@
     "private_key",
     "hmac",
     "credential",
-    "session"
+    "session",
+    "patient",
+    "medical",
+    "clinical",
+    "diagnos",
+    "prescription",
+    "national.?id",
+    "identity",
+    "phone",
+    "mobile",
+    "email",
+    "address",
+    "date.?of.?birth",
+    "dob",
+    "insurance",
+    "billing",
+    "file.?number",
+    "mrn"
   ],
   "string_patterns": [
-    "NLB-[A-Za-z0-9_-]+"
-  ]
+    "NLB-[A-Za-z0-9_-]+",
+    "Bearer\\s+[A-Za-z0-9._~+/-]+=*",
+    "[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{10,}",
+    "(?<!\\d)\\d{14}(?!\\d)"
+  ],
+  "capture_policy": {
+    "public_routes_only": true,
+    "control_routes": "metadata_only",
+    "authenticated_routes": "never_capture",
+    "unknown_route_classification": "never_capture"
+  }
 }
