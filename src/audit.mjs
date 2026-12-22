@@ -4,19 +4,13 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { safeUrl, redactString, redactObject } from "./redact.mjs";
 import { captureControlPlane } from "./control-plane.mjs";
-import { compareWithBaseline } from "./visual-diff.mjs";
-import { runSafeInteractions } from "./interactions.mjs";
-import { captureOptionalRoleSessions } from "./roles.mjs";
 
 const ROOT = process.cwd();
 const OUTPUT = path.join(ROOT, "observatory-output");
 const CONTROL = path.join(OUTPUT, "control");
-const BASELINES = path.join(ROOT, "baselines");
 
 const routesCfg = JSON.parse(await fs.readFile(path.join(ROOT, "config/routes.json"), "utf8"));
 const viewCfg = JSON.parse(await fs.readFile(path.join(ROOT, "config/viewports.json"), "utf8"));
-const privacyCfg = JSON.parse(await fs.readFile(path.join(ROOT, "config/privacy.json"), "utf8"));
-const interactionCfg = JSON.parse(await fs.readFile(path.join(ROOT, "config/interactions.json"), "utf8"));
 
 const connectUrl = (process.env.NL_CONNECT_URL || "").replace(/[?#].*$/, "");
 const visualThreshold = Number(process.env.NL_VISUAL_DIFF_THRESHOLD || "0.08");
