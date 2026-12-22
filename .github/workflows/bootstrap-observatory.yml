@@ -30,6 +30,9 @@ jobs:
       - name: Validate configuration
         run: node scripts/validate-config.mjs
 
+      - name: Run synthetic privacy smoke tests
+        run: node scripts/security-smoke-test.mjs
+
       - name: Check JavaScript syntax
         run: |
           set -eu
