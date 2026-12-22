@@ -9,9 +9,6 @@ import { captureOptionalRoleSessions } from "./roles.mjs";
 
 const ROOT = process.cwd();
 const OUTPUT = path.join(ROOT, "observatory-output");
-const SCREEN = path.join(OUTPUT, "screenshots");
-const DOM = path.join(OUTPUT, "dom");
-const DIFF = path.join(OUTPUT, "diffs");
 const CONTROL = path.join(OUTPUT, "control");
 const BASELINES = path.join(ROOT, "baselines");
 
@@ -24,7 +21,7 @@ const connectUrl = (process.env.NL_CONNECT_URL || "").replace(/[?#].*$/, "");
 const visualThreshold = Number(process.env.NL_VISUAL_DIFF_THRESHOLD || "0.08");
 
 await fs.rm(OUTPUT, { recursive: true, force: true });
-for (const d of [OUTPUT, SCREEN, DOM, DIFF, CONTROL]) await fs.mkdir(d, { recursive: true });
+for (const d of [OUTPUT, CONTROL]) await fs.mkdir(d, { recursive: true });
 
 const control = await captureControlPlane({
   connectUrl,
@@ -95,75 +92,18 @@ for (const route of routesCfg.routes || []) {
     let httpStatus = 0;
     let navError = "";
     let title = "";
-    let screenshotPath = "";
-    let domPath = "";
     let visual = { state: "NOT_RUN", ratio: null };
 
     try {
       const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 });
       httpStatus = response?.status() || 0;
       try { await page.waitForLoadState("networkidle", { timeout: 6000 }); } catch {}
-      title = redactString(await page.title());
+      title = ""; // Page titles may contain user or patient-identifying content.
 
-      // Only explicitly classified public routes may produce screenshots or DOM artifacts.
-      // Control, authenticated, and unknown routes are metadata-only.
-      if (route.kind === "public" && route.public_safe === true) {
-        const selectors = Array.isArray(privacyCfg.redact_selectors)
-          ? privacyCfg.redact_selectors.filter(s => typeof s === "string" && s.length < 200)
-          : [];
-        if (selectors.length) {
-          await page.addStyleTag({
-            content: `${selectors.join(",")} { display: none !important; visibility: hidden !important; }`
-          }).catch(() => {});
-        }
+      // Privacy hardening: do not persist screenshots, DOM text, or visual artifacts.
+      // A public route may redirect to an authenticated surface; metadata only is retained.
+      visual = { state: "DISABLED_PRIVACY_HARDENING", ratio: null };
 
-        const shotName = `${route.id}__${vp.id}.png`;
-        screenshotPath = path.join(SCREEN, shotName);
-        await page.screenshot({ path: screenshotPath, fullPage: true, animations: "disabled" });
-
-        const dom = await page.evaluate(() => {
-          const visible = (el) => {
-            const r = el.getBoundingClientRect();
-            const s = getComputedStyle(el);
-            return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
-          };
-          const clean = (s) => String(s || "").replace(/\\s+/g, " ").trim().slice(0, 300);
-          const nodes = [...document.querySelectorAll(
-            "a,button,input,select,textarea,[role],[aria-label],[data-testid]"
-          )].slice(0, 2000);
-          return nodes.map((el, i) => {
-            const r = el.getBoundingClientRect();
-            let href = "";
-            try {
-              if (el.href) {
-                const u = new URL(el.href, location.href);
-                href = u.origin + u.pathname;
-              }
-            } catch {}
-            return {
-              i,
-              tag: el.tagName.toLowerCase(),
-              role: el.getAttribute("role") || "",
-              aria: clean(el.getAttribute("aria-label")),
-              text: el.matches("input,textarea") ? "[INPUT]" : clean(el.innerText || el.textContent),
-              href,
-              visible: visible(el),
-              disabled: !!el.disabled,
-              rect: {
-                x: Math.round(r.x), y: Math.round(r.y),
-                width: Math.round(r.width), height: Math.round(r.height)
-              }
-            };
-          });
-        });
-
-        domPath = path.join(DOM, `${route.id}__${vp.id}.json`);
-        await fs.writeFile(domPath, JSON.stringify(redactObject(dom), null, 2));
-
-        const baselinePath = path.join(BASELINES, shotName);
-        const diffPath = path.join(DIFF, shotName);
-        visual = await compareWithBaseline(screenshotPath, baselinePath, diffPath);
-      }
     } catch (e) {
       navError = redactString(e?.message || String(e)).slice(0, 1600);
     }
