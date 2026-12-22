@@ -1,4 +1,5 @@
 import fs from "node:fs/promises";
+import process from "node:process";
 import path from "node:path";
 import { chromium } from "playwright";
 import { safeUrl, redactString, redactObject } from "./redact.mjs";
@@ -47,7 +48,7 @@ for (const route of routesCfg.routes || []) {
     if (!target) {
       results.push({
         route_id: route.id,
-        viewport: vp.id,
+        viewport_id: vp.id,
         critical: !!route.critical,
         state: "SKIPPED",
         reason: "MISSING_OR_UNSUPPORTED_TARGET"
@@ -97,7 +98,7 @@ for (const route of routesCfg.routes || []) {
     try {
       const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 });
       httpStatus = response?.status() || 0;
-      try { await page.waitForLoadState("networkidle", { timeout: 6000 }); } catch {}
+      try { await page.waitForLoadState("networkidle", { timeout: 6000 }); } catch { /* Best-effort idle wait; navigation result remains authoritative. */ }
       title = ""; // Page titles may contain user or patient-identifying content.
 
       // Privacy hardening: do not persist screenshots, DOM text, or visual artifacts.
@@ -130,7 +131,7 @@ for (const route of routesCfg.routes || []) {
     results.push({
       route_id: route.id,
       label: route.label,
-      viewport: vp.id,
+      viewport_id: vp.id,
       critical: !!route.critical,
       state: functionalOk && !visualRegression ? "PASS" : "FAIL",
       http_status: httpStatus,
@@ -178,7 +179,7 @@ try {
     truth?.body?.current_release?.release ||
     truth?.body?.result?.release ||
     "";
-} catch {}
+} catch { /* Optional control-plane release metadata may be absent. */ }
 
 const report = {
   schema: "NL_GITHUB_LIVE_OBSERVATORY_REPORT_1",
@@ -218,7 +219,7 @@ md.push("");
 md.push("| Route | Viewport | HTTP | State | JS errors | Network failures | Visual | Overflow |");
 md.push("|---|---:|---:|---|---:|---:|---|---:|");
 for (const r of results) {
-  md.push(`| ${r.route_id} | ${r.viewport} | ${r.http_status || "-"} | ${r.state} | ${(r.page_errors?.length || 0) + (r.console_errors?.length || 0)} | ${(r.request_failures?.length || 0) + (r.bad_responses?.length || 0)} | ${r.visual?.state || "-"} | ${r.viewport?.horizontal_overflow_px ?? "-"} |`);
+  md.push(`| ${r.route_id} | ${r.viewport_id} | ${r.http_status || "-"} | ${r.state} | ${(r.page_errors?.length || 0) + (r.console_errors?.length || 0)} | ${(r.request_failures?.length || 0) + (r.bad_responses?.length || 0)} | ${r.visual?.state || "-"} | ${r.viewport?.horizontal_overflow_px ?? "-"} |`);
 }
 await fs.writeFile(path.join(OUTPUT, "summary.md"), md.join("\n") + "\n");
 
@@ -232,7 +233,7 @@ const safe = {
   planes: { MAIN: "OBSERVED", BOT: "NOT_CHECKED", NODE_CLOUD: "NOT_CHECKED" },
   routes: results.map(r => ({
     id: r.route_id,
-    viewport: r.viewport,
+    viewport: r.viewport_id,
     state: r.state,
     http_status: r.http_status || null,
     horizontal_overflow_px: r.viewport?.horizontal_overflow_px ?? null,

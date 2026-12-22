@@ -19,7 +19,7 @@ export function redactString(value = "") {
 export function safeUrl(raw = "") {
   try {
     const u = new URL(raw);
-    return \`\${u.origin}\${u.pathname}\`;
+    return `${u.origin}${u.pathname}`;
   } catch {
     return redactString(raw).split(/[?#]/, 1)[0];
   }
