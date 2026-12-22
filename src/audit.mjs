@@ -280,7 +280,7 @@ md.push("|---|---:|---:|---|---:|---:|---|---:|");
 for (const r of results) {
   md.push(`| ${r.route_id} | ${r.viewport} | ${r.http_status || "-"} | ${r.state} | ${(r.page_errors?.length || 0) + (r.console_errors?.length || 0)} | ${(r.request_failures?.length || 0) + (r.bad_responses?.length || 0)} | ${r.visual?.state || "-"} | ${r.viewport?.horizontal_overflow_px ?? "-"} |`);
 }
-await fs.writeFile(path.join(OUTPUT, "summary.md"), md.join("\\n") + "\\n");
+await fs.writeFile(path.join(OUTPUT, "summary.md"), md.join("\n") + "\n");
 
 const safe = {
   schema: "NEUROLIFE_PUBLIC_LIVE_STATUS_1",
