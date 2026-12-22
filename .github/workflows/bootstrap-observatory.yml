@@ -1,4 +1,4 @@
-name: Validate NeuroLife Observatory
+name: Validate NeuroLife Observatory Structure
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: observatory-validation-${{ github.ref }}
+  group: observatory-structure-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,10 +24,23 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      - name: Verify expected repository structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          for path in \
+            src/audit.mjs \
+            src/control-plane.mjs \
+            src/redact.mjs \
+            src/roles.mjs \
+            scripts/validate-config.mjs \
+            scripts/security-smoke-test.mjs \
+            config/routes.json \
+            config/privacy.json \
+            contracts/OBSERVATORY_OIDC_EXCHANGE_1.json; do
+            test -f "$path" || { echo "MISSING_REQUIRED_PATH=$path"; exit 1; }
+          done
+          echo "OBSERVATORY_STRUCTURE=PASS"
 
       - name: Validate configuration
         run: node scripts/validate-config.mjs
@@ -36,8 +49,9 @@ jobs:
         run: node scripts/security-smoke-test.mjs
 
       - name: Check JavaScript syntax
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           for file in src/*.mjs scripts/*.mjs; do
             [ -f "$file" ] || continue
             node --check "$file"
