@@ -1,148 +1,93 @@
-# NeuroLife GitHub Live Observatory
 
-Private GitHub-native observability and visual QA for NeuroLife.
+# NeuroLife Live Observatory
 
-## Purpose
+**Public Repository — Documentation and Sanitized Observability Only**
 
-This repository is the **eyes** of the NeuroLife AI/developer workflow. It does not replace the production updater and it does not deploy production code.
+This repository is publicly accessible and is intended for reviewed, sanitized documentation and non-sensitive observability information related to the NeuroLife platform.
 
-Production remains:
+## Repository Purpose
 
-`Private Production GitOps → NeuroLife Pull Bridge → Prove → Owner Policy → Apply → Fresh Verify → REG907 → STABLE`
+NeuroLife is an AI-enabled neurosurgery and spine-care platform designed to support clinical, administrative, and patient-facing workflows.
 
-The Observatory runs on **GitHub Actions**, not Railway.
+This repository is intended for:
+- Public project documentation.
+- Sanitized architecture descriptions.
+- Generic health-check and observability documentation.
+- Synthetic test fixtures.
+- Reviewed, non-sensitive development examples.
 
-## What it captures
+## Privacy and Security Rules
 
-- Real Chromium rendering with Playwright
-- Android small/medium, tablet and desktop viewports
-- Redacted screenshots
-- DOM/interactivity snapshot
-- Browser console errors
-- page errors
-- failed requests
-- HTTP 4xx/5xx responses
-- horizontal overflow/mobile geometry
-- visual comparison against a stored baseline
-- machine-readable Control Plane truth
-- sanitized public `LIVE_STATUS.json`
+**Never publish patient information or confidential production data.**
 
-## Repositories
+The following must never be committed:
 
-Recommended separation:
+- Patient names, phone numbers, addresses, or file numbers.
+- Medical histories, diagnoses, prescriptions, or clinical notes.
+- Appointments, billing records, or financial information.
+- Medical images, scans, DICOM files, or radiology reports.
+- Photographs of handwritten medical sheets.
+- OCR output containing patient information.
+- Screenshots containing patient or account data.
+- Passwords, API keys, tokens, cookies, or session information.
+- Database dumps, private backups, or confidential configuration.
+- Production logs containing personal or clinical information.
 
-1. **Production GitOps (PRIVATE)**  
-   Existing NeuroLife production repository. Keep it private.
+Use synthetic data only in public examples and tests.
 
-2. **Live Observatory (PRIVATE)**  
-   This repository. Screenshots, reports and GitHub Actions artifacts stay private.
+## Clinical AI Safety
 
-3. **AI Discovery (PUBLIC)**  
-   `Nabawai/Neurolife-ai-updat-2`  
-   Documentation plus optional sanitized `LIVE_STATUS.json`.
+Clinical AI outputs must remain drafts until reviewed and approved by an authorized clinician.
 
-## Required GitHub Secret
+This repository does not authorize:
+- Autonomous diagnosis.
+- Autonomous prescription or treatment decisions.
+- Automatic approval of surgery.
+- Automatic modification of patient medical records.
+- Sending identifiable patient data to public AI services.
 
-Create this repository as **Private** and add:
+Clinical records and OCR processing must remain within appropriately protected NeuroLife systems.
 
-### `NL_CONNECT_URL`
-The current complete owner-authorized unified NeuroLife URL:
+## Architecture and Environments
 
-`https://neurolife.cloud/connect.php/<CURRENT-NLB-TICKET>`
+The NeuroLife ecosystem includes:
 
-Never commit it to a file.
+- MAIN: `https://neurolife.cloud`
+- BOT: `https://neurolifebot.neurolife.cloud`
+- NODE_CLOUD: `https://node.neurolife.cloud`
 
-The workflow strips query strings from logs and redacts NLB ticket patterns from collected textual evidence.
+Production deployments, credentials, patient records, and private operational configurations must remain in protected environments.
 
-## Optional GitHub Secret
+## Observability
 
-### `PUBLIC_DISCOVERY_TOKEN`
+A sanitized `LIVE_STATUS.json` may be published only after review.
 
-A fine-grained GitHub token with **Contents: Read and write** only for:
+It must contain generic operational status information and must not expose:
+- Internal credentials or tokens.
+- Private server paths.
+- Patient or clinical data.
+- Internal network details.
+- Sensitive error traces.
+- Private deployment identifiers.
 
-`Nabawai/Neurolife-ai-updat-2`
+## Access and Governance
 
-When configured, the private workflow publishes only:
+Public visibility does not mean production write access.
 
-`LIVE_STATUS.json`
+Production changes must follow the authorized private deployment and review process.
 
-No NLB ticket, screenshot, DOM, console body, credential, patient data or private mission is intentionally published.
+Any proposed integration, automation, or external access must be reviewed for least-privilege permissions and data protection.
 
-## Run
+Short-lived, read-only identity access may be considered where supported, but must not be described as implemented or certified without verification.
 
-GitHub → Actions → **NeuroLife Live Observatory** → Run workflow.
+## Verification Disclaimer
 
-It also runs every 30 minutes.
+The presence of documentation in this repository does not certify that every NeuroLife feature, API, endpoint, OCR engine, workflow, security control, or integration is implemented or operational.
 
-## Establish a baseline
+Implementation and production readiness must be independently verified.
 
-After visually accepting the current live interface:
+## License and Contributions
 
-GitHub → Actions → **NeuroLife Visual Baseline** → Run workflow.
+Do not submit patient data, confidential information, credentials, or proprietary production files through public issues or pull requests.
 
-The workflow commits the current redacted screenshots into `baselines/`. Future audits compare against them.
-
-## Evidence
-
-Each run uploads a private artifact:
-
-`neurolife-live-observatory-<run-id>`
-
-It contains:
-
-- `report.json`
-- `summary.md`
-- `public-live-status.json`
-- `screenshots/`
-- `dom/`
-- `control/`
-- `diffs/`
-
-## Privacy
-
-The default capture applies visual redaction selectors before screenshots and redacts secrets/phones/emails from textual evidence.
-
-For authenticated clinical pages, use **synthetic test accounts only** unless a separately approved privacy workflow is added. Do not store patient credentials or reusable production sessions in this repository.
-
-## Next expansion
-
-The scaffold is ready for role-specific synthetic sessions:
-
-- OWNER
-- DOCTOR
-- SECRETARY
-- ACCOUNTANT
-- PATIENT
-
-Add their routes to `config/routes.json` after establishing a safe synthetic session mechanism. Keep real patient data out of visual regression fixtures.
-
-
-## V24.1 — Expiring NLB links solved with GitHub OIDC
-
-Do **not** store `NL_CONNECT_URL` as a permanent GitHub Secret.
-
-The NLB link is intentionally short-lived. The correct permanent authentication path is:
-
-`GitHub Actions OIDC → NeuroLife OIDC Exchange → short-lived OBSERVATORY_READ_ONLY NLB → audit → expiry`
-
-The workflow now requests a GitHub OIDC identity token on every run and exchanges it for a fresh NeuroLife read-only session. Nothing needs to be manually refreshed.
-
-### GitHub configuration
-
-No permanent NLB secret is required.
-
-Optional repository variable:
-
-`NL_OBSERVATORY_EXCHANGE_URL`
-
-Default:
-
-`https://neurolife.cloud/api/observatory_oidc_exchange.php`
-
-### Required NeuroLife server capability
-
-NeuroLife must expose the OIDC exchange endpoint and enforce `contracts/OBSERVATORY_OIDC_EXCHANGE_1.json`.
-
-The endpoint must verify the GitHub token signature and claims before issuing a session. It must issue only `OBSERVATORY_READ_ONLY`, maximum TTL 15 minutes, and must reject Apply/Arm/Commit/mutation capabilities.
-
-This removes the permanent-secret problem and lets scheduled GitHub audits run indefinitely without owner intervention.
+Contributions should be limited to reviewed documentation, generic tooling, and synthetic test material.
