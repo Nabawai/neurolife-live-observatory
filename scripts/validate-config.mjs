@@ -19,21 +19,22 @@ for (const r of routeCfg.routes) {
   if (!r.id || !r.kind) throw new Error("route missing id/kind");
   if (ids.has(r.id)) throw new Error("duplicate route id");
   ids.add(r.id);
-  if (!["public", "control"].includes(r.kind)) throw new Error("unsupported route kind");
+  if (r.kind !== "public" && r.kind !== "control") throw new Error("unsupported route kind");
   if (r.kind === "public") {
-    if (!r.url) throw new Error(\`public route \${r.id} missing url\`);
+    if (!r.url) throw new Error("public route " + r.id + " missing url");
     const u = new URL(r.url);
-    if (u.protocol !== "https:" || !(u.hostname === "neurolife.cloud" || u.hostname.endsWith(".neurolife.cloud")) ||
-        u.username || u.password || u.search || u.hash) {
-      throw new Error(\`public route \${r.id} is outside the approved HTTPS host/path policy\`);
+    const allowedHost = u.hostname === "neurolife.cloud" || u.hostname.endsWith(".neurolife.cloud");
+    if (u.protocol !== "https:" || !allowedHost || u.username || u.password || u.search || u.hash) {
+      throw new Error("public route " + r.id + " is outside approved HTTPS host/path policy");
     }
-    if (r.public_safe !== true) throw new Error(\`public route \${r.id} must be explicitly classified\`);
+    if (r.public_safe !== true) throw new Error("public route " + r.id + " must be explicitly classified");
   }
   if (r.kind === "control") {
-    if (!r.suffix || !r.suffix.startsWith("?")) throw new Error(\`control route \${r.id} missing suffix\`);
+    if (!r.suffix || !r.suffix.startsWith("?")) throw new Error("control route " + r.id + " missing suffix");
     const q = new URLSearchParams(r.suffix.slice(1));
-    if (!allowedControlOps.has(q.get("op")) || !["html", "json"].includes(q.get("view") || q.get("format"))) {
-      throw new Error(\`control route \${r.id} uses an unapproved operation/format\`);
+    const format = q.get("view") || q.get("format");
+    if (!allowedControlOps.has(q.get("op")) || (format !== "html" && format !== "json")) {
+      throw new Error("control route " + r.id + " uses unapproved operation/format");
     }
   }
 }
@@ -41,7 +42,7 @@ for (const r of routeCfg.routes) {
 for (const r of routeCfg.control_json || []) {
   const q = new URLSearchParams(String(r.suffix || "").replace(/^\?/, ""));
   if (!allowedControlOps.has(q.get("op")) || q.get("format") !== "json") {
-    throw new Error(\`control JSON entry \${r.id} uses an unapproved operation/format\`);
+    throw new Error("control JSON entry " + r.id + " uses unapproved operation/format");
   }
 }
 
