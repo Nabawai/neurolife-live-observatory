@@ -1,4 +1,3 @@
-
 # NeuroLife Live Observatory
 
 **Public Repository — Documentation and Sanitized Observability Only**
@@ -21,7 +20,6 @@ This repository is intended for:
 **Never publish patient information or confidential production data.**
 
 The following must never be committed:
-
 - Patient names, phone numbers, addresses, or file numbers.
 - Medical histories, diagnoses, prescriptions, or clinical notes.
 - Appointments, billing records, or financial information.
@@ -51,18 +49,25 @@ Clinical records and OCR processing must remain within appropriately protected N
 ## Architecture and Environments
 
 The NeuroLife ecosystem includes:
-
 - MAIN: `https://neurolife.cloud`
 - BOT: `https://neurolifebot.neurolife.cloud`
 - NODE_CLOUD: `https://node.neurolife.cloud`
 
 Production deployments, credentials, patient records, and private operational configurations must remain in protected environments.
 
-## Observability
+## Current Observatory Scope
 
-A sanitized `LIVE_STATUS.json` may be published only after review.
+The observatory currently supports repository validation, synthetic privacy smoke tests, JavaScript syntax checks, Deno lint, and explicitly configured metadata-only route checks.
 
-It must contain generic operational status information and must not expose:
+Authenticated role sessions, screenshots, DOM capture, visual diffs, automated interactions, and OIDC exchange are disabled or not verified. The current route matrix does not establish that BOT or NODE_CLOUD is being monitored. See [ARCHITECTURE.md](ARCHITECTURE.md) for the verified capability boundaries.
+
+A passing CI run validates repository checks only. It does not certify the availability, security, clinical correctness, or readiness of the NeuroLife production platform.
+
+## Observability and Publishing
+
+A sanitized `LIVE_STATUS.json` may be published only after explicit owner review.
+
+It must not expose:
 - Internal credentials or tokens.
 - Private server paths.
 - Patient or clinical data.
@@ -70,21 +75,15 @@ It must contain generic operational status information and must not expose:
 - Sensitive error traces.
 - Private deployment identifiers.
 
+Public status publishing remains disabled by default.
+
 ## Access and Governance
 
 Public visibility does not mean production write access.
 
-Production changes must follow the authorized private deployment and review process.
-
-Any proposed integration, automation, or external access must be reviewed for least-privilege permissions and data protection.
+Production changes must follow the authorized private deployment and review process. Any proposed integration, automation, or external access must be reviewed for least-privilege permissions and data protection.
 
 Short-lived, read-only identity access may be considered where supported, but must not be described as implemented or certified without verification.
-
-## Verification Disclaimer
-
-The presence of documentation in this repository does not certify that every NeuroLife feature, API, endpoint, OCR engine, workflow, security control, or integration is implemented or operational.
-
-Implementation and production readiness must be independently verified.
 
 ## License and Contributions
 
