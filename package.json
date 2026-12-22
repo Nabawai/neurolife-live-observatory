@@ -3,11 +3,12 @@
   "version": "24.0.0",
   "private": true,
   "type": "module",
-  "description": "Private GitHub Actions observatory for live NeuroLife visual/runtime auditing.",
+  "description": "Public GitHub observatory for reviewed, sanitized, metadata-only NeuroLife runtime checks.",
   "scripts": {
     "audit": "node src/audit.mjs",
     "publish:safe": "node scripts/publish-safe-status.mjs",
-    "validate": "node scripts/validate-config.mjs"
+    "validate": "node scripts/validate-config.mjs",
+    "test:security": "node scripts/security-smoke-test.mjs"
   },
   "dependencies": {
     "pixelmatch": "^6.0.0",
