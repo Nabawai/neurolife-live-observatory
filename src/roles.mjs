@@ -1,4 +1,6 @@
 import fs from "node:fs/promises";
+import process from "node:process";
+import { Buffer } from "node:buffer";
 import path from "node:path";
 import { redactString, safeUrl } from "./redact.mjs";
 
@@ -62,7 +64,7 @@ export async function captureOptionalRoleSessions({ browser, outputDir, viewport
           timeout: 30000
         });
         httpStatus = response?.status() || 0;
-        try { await page.waitForLoadState("networkidle", { timeout: 5000 }); } catch {}
+        try { await page.waitForLoadState("networkidle", { timeout: 5000 }); } catch { /* Best-effort idle wait. */ }
 
         await page.addStyleTag({
           content: `
@@ -74,7 +76,7 @@ export async function captureOptionalRoleSessions({ browser, outputDir, viewport
               caret-color: transparent !important;
             }
           `
-        }).catch(() => {});
+        }).catch(() => null);
 
         await page.screenshot({
           path: path.join(outputDir, `${role.toLowerCase()}__${vp.id}.png`),
