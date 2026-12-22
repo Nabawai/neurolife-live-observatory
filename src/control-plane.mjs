@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { redactObject, redactString } from "./redact.mjs";
+import { redactString } from "./redact.mjs";
 
 async function tryJson(text) {
   try { return JSON.parse(text); } catch { return null; }
@@ -56,11 +56,8 @@ export async function captureControlPlane({ connectUrl, entries, outputDir }) {
         }
       });
       status = response.status;
-      const text = await response.text();
-      const parsed = text.length <= 262144 ? await tryJson(text) : null;
-      bodyOut = parsed
-        ? redactObject(parsed)
-        : { content_omitted: true, response_bytes: Buffer.byteLength(text), reason: "NON_JSON_OR_OVERSIZED" };
+      // Never persist response bodies: generic redaction cannot reliably identify free-text clinical data.
+      bodyOut = { content_omitted: true, reason: "METADATA_ONLY_PRIVACY_POLICY" };
       ok = response.ok;
     } catch (e) {
       error = redactString(e?.message || String(e));
