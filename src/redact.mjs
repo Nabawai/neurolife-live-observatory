@@ -1,10 +1,10 @@
 const KEY_RE = /(secret|token|password|passwd|authorization|cookie|private[_-]?key|hmac|credential|session|patient|medical|clinical|diagnos|prescription|national.?id|identity|phone|mobile|email|address|date.?of.?birth|dob|insurance|billing|file.?number|mrn)/i;
 const NLB_RE = /NLB-[A-Za-z0-9_-]+/gi;
-const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\b/gi;
-const PHONE_RE = /(?<!\d)(?:\\+?20|0)?1[0125]\d{8}(?!\d)/g;
+const EMAIL_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const PHONE_RE = /(?<!\d)(?:\+?20|0)?1[0125]\d{8}(?!\d)/g;
 const EGYPT_ID_RE = /(?<!\d)\d{14}(?!\d)/g;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi;
-const JWT_RE = /\b[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{10,}\b/g;
+const JWT_RE = /\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\b/g;
 
 export function redactString(value = "") {
   return String(value)
@@ -19,7 +19,7 @@ export function redactString(value = "") {
 export function safeUrl(raw = "") {
   try {
     const u = new URL(raw);
-    return `${u.origin}${u.pathname}`;
+    return \`\${u.origin}\${u.pathname}\`;
   } catch {
     return redactString(raw).split(/[?#]/, 1)[0];
   }
